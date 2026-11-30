@@ -15,6 +15,7 @@ dependencies = [
     "brainchop == 0.2.5",
     "matplotlib",
     "pyvista",
+    "ipyniivue",
     "nibabel >= 5.2",
     "numpy",
     "pandas",
