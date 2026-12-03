@@ -4,6 +4,7 @@ Ref
     - https://www.analyticsvidhya.com/blog/2024/07/how-to-use-pyvista-for-interactive-3d-medical-visualizations/
 """
 
+import ants
 import nibabel as nib
 import nibabel.processing
 import numpy as np
@@ -34,3 +35,27 @@ def plot_img(img):
     pl.add_volume(data, cmap="gray", opacity="sigmoid", shade=True)
     pl.set_background("black")
     pl.show()
+
+
+def print_bar(current, total, width=30):
+    ratio = current / total
+    filled = int(width * ratio)
+    bar = "█" * filled + "░" * (width - filled)
+    print(f"\r progress: |{bar}|", end="", flush=True)
+
+
+def plot_mid_slice(ants_img):
+    ants.plot(ants_img, axis=2, slices=(0.5,), figsize=3)
+
+
+def plot_multiple_slice(ants_img, mask, title=None):
+    ants.plot(
+        ants_img,
+        overlay=mask,
+        overlay_alpha=0.4,
+        axis=2,
+        nslices=9,
+        ncol=3,
+        figsize=2,
+        title=title,
+    )

@@ -23,6 +23,7 @@ dependencies = [
     "pyarrow",
     "scipy",
     "torch >= 2.4",
+    "antspyx",
 ]
 
 [project.optional-dependencies]
