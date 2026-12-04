@@ -37,11 +37,13 @@ def plot_img(img):
     pl.show()
 
 
-def print_bar(current, total, width=30):
+def print_bar(current, total, width=30, title="progress"):
     ratio = current / total
     filled = int(width * ratio)
     bar = "█" * filled + "░" * (width - filled)
-    print(f"\r progress: |{bar}|", end="", flush=True)
+    print(f"\r{title}: |{bar}| {ratio * 100:.0f} %", end="", flush=True)
+    if ratio == 1:
+        print()
 
 
 def plot_mid_slice(ants_img):
