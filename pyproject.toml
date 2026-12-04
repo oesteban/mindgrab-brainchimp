@@ -19,8 +19,11 @@ dependencies = [
     "nibabel >= 5.2",
     "numpy",
     "pandas",
+    "polars",
+    "pyarrow",
     "scipy",
     "torch >= 2.4",
+    "antspyx",
 ]
 
 [project.optional-dependencies]
