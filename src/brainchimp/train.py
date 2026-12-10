@@ -148,8 +148,8 @@ def validate_hyperparameters(
     batch_size,
     crop,
     epochs,
-    lr,
     frozens,
+    lr,
     decay,
 ):
     out_path = ROOT / out
@@ -245,8 +245,8 @@ def fine_tune_mindgrab(
     batch_size,
     crop,
     epochs,
-    lr,
     frozens,
+    lr,
     decay,
 ):
     """Fine tune the model with all the sites."""
@@ -312,10 +312,10 @@ if __name__ == "__main__":
 
     # hyperparameters
     parser.add_argument("--batchsize", type=int, default=1)
-    parser.add_argument("--crop", type=int, default=96)
-    parser.add_argument("--epochs", type=int, default=5)
+    parser.add_argument("--crop", type=int, default=128)
+    parser.add_argument("--epochs", type=int, default=10)
+    parser.add_argument("--frozens", type=int, default=10)
     parser.add_argument("--lr", type=float, default=1e-3)
-    parser.add_argument("--frozens", type=int, default=20)
     parser.add_argument("--decay", type=float, default=1e-4)
 
     args = parser.parse_args()
@@ -336,8 +336,8 @@ if __name__ == "__main__":
             batch_size=args.batchsize,
             crop=args.crop,
             epochs=args.epochs,
-            lr=args.lr,
             frozens=args.frozens,
+            lr=args.lr,
             decay=args.decay,
         )
     else:
@@ -355,7 +355,7 @@ if __name__ == "__main__":
             batch_size=args.batchsize,
             crop=args.crop,
             epochs=args.epochs,
-            lr=args.lr,
             frozens=args.frozens,
+            lr=args.lr,
             decay=args.decay,
         )
