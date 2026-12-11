@@ -14,11 +14,16 @@ dependencies = [
     # releases (brainchop-core 1.x) run only their embedded models.
     "brainchop == 0.2.5",
     "matplotlib",
+    "pyvista",
+    "ipyniivue",
     "nibabel >= 5.2",
     "numpy",
     "pandas",
+    "polars",
+    "pyarrow",
     "scipy",
     "torch >= 2.4",
+    "antspyx",
 ]
 
 [project.optional-dependencies]
