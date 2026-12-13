@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DATASET = ROOT / "data/complete_dataset.parquet"
 
 
-def prepare(scale):
+def prepare(scale, print_stats=False):
     output_dir = ROOT / "data/cache" / f"s{scale:.2f}"
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -27,10 +27,11 @@ def prepare(scale):
     df = df.filter(pl.Series(exists))
 
     # print stats
-    print("nb of remaining masks: ", sum(exists), "/", len(exists))
-    print("nb of mulatta        : ", df.filter(df["species"] == "mulatta").height)
-    print("nb of fascicularis   : ", df.filter(df["species"] == "fascicularis").height)
-    print()
+    if print_stats:
+        print("nb of remaining masks: ", sum(exists), "/", len(exists))
+        print("nb of mulatta        : ", df.filter(df["species"] == "mulatta").height)
+        print("nb of fascicularis   : ", df.filter(df["species"] == "fascicularis").height)
+        print()
 
     total = df.height
     print_bar(0, total)
@@ -79,4 +80,4 @@ if __name__ == "__main__":
     parser.add_argument("--scale", type=float, default=2.6)
     args = parser.parse_args()
 
-    prepare(scale=args.scale)
+    prepare(scale=args.scale, print_stats=True)
