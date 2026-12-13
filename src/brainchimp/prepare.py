@@ -21,6 +21,17 @@ def prepare(scale):
     mask_paths = []
 
     df = pl.read_parquet(DATASET)
+
+    # removed rows without mask (manually moved bad mask)
+    exists = [(ROOT / p).exists() for p in df["mask_path"]]
+    df = df.filter(pl.Series(exists))
+
+    # print stats
+    print("nb of remaining masks: ", sum(exists), "/", len(exists))
+    print("nb of mulatta        : ", df.filter(df["species"] == "mulatta").height)
+    print("nb of fascicularis   : ", df.filter(df["species"] == "fascicularis").height)
+    print()
+
     total = df.height
     print_bar(0, total)
 
