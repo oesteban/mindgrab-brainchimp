@@ -11,6 +11,10 @@ from scipy import ndimage
 
 
 def dice(mask_truth, mask_pred):
+    """Overlap of two masks, from 0 (disjoint) to 1 (identical). No unit.
+
+    Any non-zero voxel counts as inside the mask. Two empty masks give 1.
+    """
     if mask_truth.shape != mask_pred.shape:
         raise ValueError("Mask have not the same shape")
 
