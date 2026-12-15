@@ -14,10 +14,16 @@ Run: `sinfo -s`
 - Max job duration: **24h**
 - Nodes: A = allocated, I = idle, O = other, T = total
 
+# Git repository
+Clone the project in your home directory if not already done:
+```bash
+cd ~ && git clone https://github.com/val-mon/mindgrab-brainchimp.git
+```
+
 # Job Output
 - Files
-    - `output.txt`: Standard output (stdout)
-    - `error.txt`: Errors (stderr)
+    - `scripts/outputs/output.txt`: Standard output (stdout)
+    - `scripts/outputs/error.txt`: Errors (stderr)
 
 - Example
     - See: [scripts/carnaval_check.sh](../scripts/carnaval_check.sh)
