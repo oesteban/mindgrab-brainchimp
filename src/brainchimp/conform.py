@@ -7,8 +7,6 @@ Ref
 import nibabel as nib
 import nibabel.processing
 
-from .utils import plot_img, print_img
-
 
 def _scale_img(img, scale):
     A = img.affine.copy()
