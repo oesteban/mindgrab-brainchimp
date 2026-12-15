@@ -75,4 +75,21 @@ def test_volume_error_known():
     error_percent, error_cm3 = volume_error(truth, pred, voxel_size=(1, 1, 1))
 
     assert error_percent == pytest.approx(-100 / 3)
-    assert error_cm3 == pytest.approx(0.001)
+    assert error_cm3 == pytest.approx(-0.001)
+
+
+def test_metrics_accept_non_boolean_masks():
+    bound = 16
+    coords = np.ogrid[-bound:bound, -bound:bound, -bound:bound]
+    squared_dist = sum(coord**2 for coord in coords)
+    sphere_10 = squared_dist < 10**2
+    sphere_12 = squared_dist < 12**2
+
+    # masks as read from NIfTI files: floats, or integers with any non-zero label
+    as_float = sphere_10.astype(float), sphere_12.astype(float)
+    as_uint8 = sphere_10.astype(np.uint8) * 255, sphere_12.astype(np.uint8)
+    as_bool = sphere_10, sphere_12
+
+    assert dice(*as_float) == dice(*as_bool)
+    assert hd95(*as_uint8, (1, 1, 1)) == hd95(*as_bool, (1, 1, 1))
+    assert volume_error(*as_uint8, (1, 1, 1)) == volume_error(*as_bool, (1, 1, 1))
