@@ -33,6 +33,11 @@ def dice(mask_truth, mask_pred):
 
 
 def hd95(mask_truth, mask_pred, voxel_size):
+    """95th percentile of the distances between the two mask surfaces, in mm.
+
+    ``voxel_size`` is the size of a voxel along each axis in mm, for example
+    ``img.header.get_zooms()[:3]``. Two empty masks give 0; one empty mask gives inf.
+    """
     if mask_truth.shape != mask_pred.shape:
         raise ValueError("Mask have not the same shape")
 
