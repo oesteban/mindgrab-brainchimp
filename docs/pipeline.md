@@ -35,14 +35,14 @@ python -m brainchimp.prepare
 
 ## finetune
 1. validate hyperparameter through crossvalidation
-```bash
-sbatch scripts/cv_launcher.sh
-```
+    ```bash
+    ./scripts/cv_launcher.sh
+    ```
 
 2. finetuning
-```bash
-sbatch scripts/finetune.sh
-```
+    ```bash
+    sbatch scripts/finetune.sh
+    ```
 
 ## evaluate
 ```python
