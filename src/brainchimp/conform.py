@@ -34,20 +34,3 @@ def unconform(mask, reference, scale):
     scaled_ref = _scale_img(reference, scale)
     resampled = nib.processing.resample_from_to(mask, scaled_ref, order=0)
     return nib.Nifti1Image(resampled.get_fdata(), reference.affine, reference.header)
-
-
-if __name__ == "__main__":
-    hm = "data/human/brain.nii.gz"
-    mb_tpl = "data/nmt/tpl-NMT31Sym_res-1_T1w.nii.gz"
-    mb_mask = "data/nmt/tpl-NMT31Sym_res-1_desc-brain_mask.nii.gz"
-
-    plot_img(hm)
-    plot_img(mb_tpl)
-    plot_img(mb_mask)
-
-    img_hm = nib.load(hm)
-    print_img(img_hm)
-    img_mb_tpl = nib.load(mb_tpl)
-    print_img(img_mb_tpl)
-    img_mb_mask = nib.load(mb_mask)
-    print_img(img_mb_mask)
