@@ -92,31 +92,3 @@ def volume_error(mask_truth, mask_pred, voxel_size):
     error_percent = error_mm3 * 100 / vol_t
 
     return float(error_percent), float(error_cm3)
-
-
-if __name__ == "__main__":
-    size = 256
-    nb_iter = 100
-
-    truth = np.zeros((size, size, size), dtype=bool)
-    pred = np.zeros_like(truth)
-
-    truth[0, 0, 0] = True
-    truth[0, 0, 1] = True
-    truth[0, 0, 2] = True
-
-    pred[0, 0, 0] = True
-    pred[0, 0, 1] = True
-
-    tot_time = np.zeros(nb_iter)
-
-    start = perf_counter()
-    for i in range(nb_iter):
-        t = perf_counter()
-        res = dice(truth, pred)
-        tot_time[i] = perf_counter() - t
-        print(f"{i}: {res}")
-        assert res == (4 / 5)
-
-    print(f"avg time: {(np.average(tot_time) * 1000):.2}ms ± {(np.std(tot_time) * 1000):.3}ms")
-    print(f"total time: {(perf_counter() - start):.2}s")
