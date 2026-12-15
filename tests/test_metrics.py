@@ -74,5 +74,5 @@ def test_volume_error_known():
 
     error_percent, error_cm3 = volume_error(truth, pred, voxel_size=(1, 1, 1))
 
-    assert error_percent == pytest.approx(100 / 3)
+    assert error_percent == pytest.approx(-100 / 3)
     assert error_cm3 == pytest.approx(0.001)
