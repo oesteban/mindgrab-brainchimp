@@ -15,6 +15,8 @@ def dice(mask_truth, mask_pred):
 
     Any non-zero voxel counts as inside the mask. Two empty masks give 1.
     """
+    mask_truth = np.asarray(mask_truth, dtype=bool)
+    mask_pred = np.asarray(mask_pred, dtype=bool)
     if mask_truth.shape != mask_pred.shape:
         raise ValueError("Mask have not the same shape")
 
