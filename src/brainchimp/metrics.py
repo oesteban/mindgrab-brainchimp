@@ -64,6 +64,12 @@ def hd95(mask_truth, mask_pred, voxel_size):
 
 
 def volume_error(mask_truth, mask_pred, voxel_size):
+    """Signed volume error of the prediction, as (percent of the true volume, cm3).
+
+    Positive when the prediction is too large, negative when it is too small.
+    ``voxel_size`` is in mm, as in ``hd95``. Raises ZeroDivisionError if only the
+    true mask is empty.
+    """
     if mask_truth.shape != mask_pred.shape:
         raise ValueError("Mask have not the same shape")
 
