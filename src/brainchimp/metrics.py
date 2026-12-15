@@ -6,8 +6,6 @@ Ref
     - https://docs.scipy.org/doc/scipy/reference/generated/scipy.ndimage.binary_erosion.html
 """
 
-from time import perf_counter
-
 import numpy as np
 from scipy import ndimage
 
