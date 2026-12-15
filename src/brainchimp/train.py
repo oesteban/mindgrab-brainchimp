@@ -125,21 +125,95 @@ def test(dataloader, model):
     return float(test_loss / len(dataloader)), float(np.mean(dice_scores))
 
 
-def save_training_plot(path, train_losses, validation_losses=None):
+def save_training_plot(
+    path,
+    train_losses,
+    validation_losses,
+    train_std=None,
+    validation_std=None,
+):
     fig, ax = plt.subplots()
-    nb_epochs = range(1, len(train_losses) + 1)
+    epochs = np.arange(1, len(train_losses) + 1)
 
-    ax.plot(nb_epochs, train_losses, label="Train")
-    if validation_losses:
-        ax.plot(nb_epochs, validation_losses, label="Validation")
+    ax.plot(epochs, train_losses, label="Train loss")
+    if train_std is not None:
+        ax.fill_between(
+            epochs,
+            np.asarray(train_losses) - train_std,
+            np.asarray(train_losses) + train_std,
+            alpha=0.2,
+        )
+
+    ax.plot(epochs, validation_losses, label="Validation loss")
+    if validation_std is not None:
+        ax.fill_between(
+            epochs,
+            np.asarray(validation_losses) - validation_std,
+            np.asarray(validation_losses) + validation_std,
+            alpha=0.2,
+        )
+
     ax.set_xlabel("Epoch")
     ax.set_ylabel("Loss")
     ax.set_title("Loss over time")
     ax.legend()
     ax.grid(True)
 
+    fig.tight_layout()
     fig.savefig(path)
     plt.close(fig)
+
+
+def save_valdice_plot(path, dice_histories):
+    values = np.asarray(dice_histories, dtype=float)
+
+    # add one dim to the start to match 1 curve only
+    if values.ndim == 1:
+        values = values[np.newaxis, :]
+
+    epochs = np.arange(1, values.shape[1] + 1)
+    mean_dice = values.mean(axis=0)
+    std_dice = values.std(axis=0)
+
+    fig, ax = plt.subplots()
+    ax.plot(epochs, mean_dice, label="Validation Dice", color="green")
+
+    if values.shape[0] > 1:
+        ax.fill_between(
+            epochs,
+            mean_dice - std_dice,
+            mean_dice + std_dice,
+            alpha=0.2,
+            color="green",
+        )
+
+    ax.set_xlabel("Epoch")
+    ax.set_ylabel("Dice")
+    ax.set_title("Validation Dice over time")
+    ax.legend()
+    ax.grid(True)
+
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
+
+
+def save_cross_validation_plots(out_path, histories):
+    train_values = np.asarray(histories["train_loss"], dtype=float)
+    validation_values = np.asarray(histories["validation_loss"], dtype=float)
+
+    save_training_plot(
+        out_path / "cross_validation_loss.png",
+        train_values.mean(axis=0),
+        validation_values.mean(axis=0),
+        train_std=train_values.std(axis=0),
+        validation_std=validation_values.std(axis=0),
+    )
+
+    save_valdice_plot(
+        out_path / "cross_validation_dice.png",
+        histories["val_dice"],
+    )
 
 
 def validate_hyperparameters(
@@ -157,11 +231,15 @@ def validate_hyperparameters(
 
     sites = df["site"].unique().to_list()
     nb_sites = len(sites)
-    val_dices = {site: 0 for site in sites}
+    best_dices = {}
+    histories = {
+        "train_loss": [],
+        "validation_loss": [],
+        "val_dice": [],
+    }
 
-    # site cross validation
     for i, site in enumerate(sites):
-        print(f"site: {site} ({i + 1}/{nb_sites})")
+        print(f"site {i + 1}/{nb_sites} ({site})", flush=True)
 
         model, optimizer, scaler = init_model(lr, decay, frozens)
 
@@ -196,24 +274,24 @@ def validate_hyperparameters(
         best_dice = float("-inf")
         train_losses = []
         validation_losses = []
+        validation_dices = []
         data = []
 
         # training loop
         for epoch in range(epochs):
-            print("\t", f"epoch {epoch + 1}/{epochs}")
+            print("\t", f"epoch {epoch + 1}/{epochs}", flush=True)
             epoch_lr = optimizer.param_groups[0]["lr"]
 
             train_loss = train(train_dataloader, model, optimizer, scheduler, scaler)
             validation_loss, val_dice = test(validation_dataloader, model)
-            val_dices[site] = val_dice
 
-            # save best model
             if val_dice > best_dice:
                 best_dice = val_dice
                 torch.save(model.state_dict(), site_dir / "best.pth")
 
             train_losses.append(train_loss)
             validation_losses.append(validation_loss)
+            validation_dices.append(val_dice)
             data.append(
                 {
                     "epoch": epoch + 1,
@@ -224,24 +302,34 @@ def validate_hyperparameters(
                 }
             )
 
-        # savings
+        best_dices[site] = best_dice
+
         with open(site_dir / "log.csv", "w", newline="") as csvfile:
             fieldnames = ["epoch", "lr", "train_loss", "validation_loss", "val_dice"]
             writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
             writer.writeheader()
             writer.writerows(data)
+
         save_training_plot(site_dir / "training.png", train_losses, validation_losses)
 
-    stats = np.array(list(val_dices.values()), dtype=float)
+        histories["train_loss"].append(train_losses)
+        histories["validation_loss"].append(validation_losses)
+        histories["val_dice"].append(validation_dices)
+
+    save_cross_validation_plots(out_path, histories)
+
+    stats = np.asarray(list(best_dices.values()), dtype=float)
     with open(out_path / "stats.txt", "w") as f:
-        f.write(f"avg dice: {stats.mean()}\n")
-        f.write(f"std dice: {stats.std()}\n")
-        f.write(f"dice per site: {val_dices}\n")
+        f.write("best validation_dice: \n")
+        f.write(f"\tavg       : {stats.mean()}\n")
+        f.write(f"\tstd       : {stats.std()}\n")
+        f.write(f"\tper site  : {best_dices}\n")
 
 
 def fine_tune_mindgrab(
     out,
     df,
+    validation_site,
     batch_size,
     crop,
     epochs,
@@ -249,15 +337,24 @@ def fine_tune_mindgrab(
     lr,
     decay,
 ):
-    """Fine tune the model with all the sites."""
+    """Fine tune the model with all the sites execpt the validation one"""
     out_path = ROOT / out
     out_path.mkdir(parents=True, exist_ok=True)
 
+    df_train = df.filter(pl.col("site") != validation_site)
+    df_validation = df.filter(pl.col("site") == validation_site)
+
     model, optimizer, scaler = init_model(lr, decay, frozens)
+
     train_dataloader = DataLoader(
-        MacaqueDataset(df, crop),
+        MacaqueDataset(df_train, crop),
         batch_size=batch_size,
         shuffle=True,
+    )
+    validation_dataloader = DataLoader(
+        MacaqueDataset(df_validation),
+        batch_size=batch_size,
+        shuffle=False,
     )
 
     total_steps = epochs * len(train_dataloader)
@@ -271,37 +368,59 @@ def fine_tune_mindgrab(
         pct_start=pct_start,
     )
 
+    best_dice = float("-inf")
     train_losses = []
+    validation_losses = []
+    validation_dices = []
     data = []
 
-    # training loop
     for epoch in range(epochs):
-        print(f"epoch {epoch + 1}/{epochs}")
+        print(f"epoch {epoch + 1}/{epochs}", flush=True)
         epoch_lr = optimizer.param_groups[0]["lr"]
 
         train_loss = train(train_dataloader, model, optimizer, scheduler, scaler)
+        validation_loss, val_dice = test(validation_dataloader, model)
+
+        if val_dice > best_dice:
+            best_dice = val_dice
+            torch.save(model.state_dict(), out_path / "best.pth")
 
         train_losses.append(train_loss)
+        validation_losses.append(validation_loss)
+        validation_dices.append(val_dice)
         data.append(
             {
                 "epoch": epoch + 1,
                 "lr": epoch_lr,
                 "train_loss": train_loss,
+                "validation_loss": validation_loss,
+                "val_dice": val_dice,
             }
         )
 
-    # savings
     with open(out_path / "log.csv", "w", newline="") as csvfile:
-        fieldnames = ["epoch", "lr", "train_loss"]
+        fieldnames = ["epoch", "lr", "train_loss", "validation_loss", "val_dice"]
         writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
         writer.writeheader()
         writer.writerows(data)
-    save_training_plot(out_path / "training.png", train_losses)
+
+    # save training plots
+    save_training_plot(out_path / "training_loss.png", train_losses, validation_losses)
+    save_valdice_plot(out_path / "validation_dice.png", validation_dices)
+
+    # save final model too
     torch.save(model.state_dict(), out_path / "final.pth")
 
 
 if __name__ == "__main__":
-    print(f"device: {device}")
+    """
+    usage:
+        cv test     : `python -m brainchimp.train`
+        finetune    : `python -m brainchimp.train --finetune --valsite mcgill`
+        cv out      : `python -m brainchimp.train --out data/data/mindgrab_finetuned/01-crop128_e10_f10_lr1e-3_dc1e-4`
+    """
+
+    print(f"[INFO](main): starting, device = {device}", flush=True)
     parser = argparse.ArgumentParser()
 
     # constants
@@ -309,11 +428,12 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=str, default=None)
     parser.add_argument("--table", type=str, default="data/train.parquet")
     parser.add_argument("--testsite", type=str, default="ion")
+    parser.add_argument("--valsite", type=str, default=None)
 
     # hyperparameters
     parser.add_argument("--batchsize", type=int, default=1)
     parser.add_argument("--crop", type=int, default=128)
-    parser.add_argument("--epochs", type=int, default=10)
+    parser.add_argument("--epochs", type=int, default=5)
     parser.add_argument("--frozens", type=int, default=10)
     parser.add_argument("--lr", type=float, default=1e-3)
     parser.add_argument("--decay", type=float, default=1e-4)
@@ -323,6 +443,11 @@ if __name__ == "__main__":
     df_without_testsite = df.filter(df["site"] != args.testsite)
 
     if args.finetune:
+        print("[INFO](main): choice = finetuning", flush=True)
+
+        if args.valsite is None:
+            parser.error("--valsite required for finetuning")
+
         if args.out is None:
             out = "data/mindgrab_finetuned/final_model"
             outpath = ROOT / out
@@ -330,9 +455,11 @@ if __name__ == "__main__":
                 shutil.rmtree(outpath)
         else:
             out = args.out
+
         fine_tune_mindgrab(
             out=out,
             df=df_without_testsite,
+            validation_site=args.valsite,
             batch_size=args.batchsize,
             crop=args.crop,
             epochs=args.epochs,
@@ -341,6 +468,8 @@ if __name__ == "__main__":
             decay=args.decay,
         )
     else:
+        print("[INFO](main): choice = crossvalidation", flush=True)
+
         if args.out is None:
             out = "data/mindgrab_finetuned/test"
             outpath = ROOT / out
@@ -359,3 +488,5 @@ if __name__ == "__main__":
             lr=args.lr,
             decay=args.decay,
         )
+
+    print("[INFO](main): ending", flush=True)
