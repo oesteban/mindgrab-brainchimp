@@ -10,9 +10,9 @@ from brainchimp.conform import conform
     params=[
         (0.5, 0.5, 0.5),
         (1.0, 1.0, 1.0),
-        (0.5, 0.5, 1.0),
+        (0.5, 0.5, 1.5),
     ],
-    ids=["0.5mm", "1mm", "0.5x0.5x0.1mm"],
+    ids=["0.5mm", "1mm", "0.5x0.5x1.5mm"],
 )
 def test_mask(nmt_mask, request):
     source = nib.load(nmt_mask)
