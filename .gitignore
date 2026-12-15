@@ -6,6 +6,7 @@ checkpoints/
 *.nii.gz
 *.pth
 *.pt
+!tests/test_sub/**
 
 # Python
 __pycache__/
