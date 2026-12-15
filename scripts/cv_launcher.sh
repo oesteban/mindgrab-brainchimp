@@ -15,10 +15,15 @@ submit_run() {
         "$crop" "$epochs" "$frozens" "$lr" "$decay" "$run"
 }
 
-for crop in 128 160; do
-  for lr in 5e-4 1e-3; do
-    for frozens in 10 20; do
-      submit_run "$crop" 15 "$frozens" "$lr" 1e-4
-    done
-  done
-done
+# previous grid tests
+# for crop in 128 160; do
+#   for lr in 5e-4 1e-3; do
+#     for frozens in 10 20; do
+#       submit_run "$crop" 15 "$frozens" "$lr" 1e-4
+#     done
+#   done
+# done
+
+# final tests
+submit_run 160 20 5 5e-4 1e-4
+submit_run 160 20 10 5e-4 1e-4
