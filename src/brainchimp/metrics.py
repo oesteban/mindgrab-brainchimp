@@ -38,6 +38,8 @@ def hd95(mask_truth, mask_pred, voxel_size):
     ``voxel_size`` is the size of a voxel along each axis in mm, for example
     ``img.header.get_zooms()[:3]``. Two empty masks give 0; one empty mask gives inf.
     """
+    mask_truth = np.asarray(mask_truth, dtype=bool)
+    mask_pred = np.asarray(mask_pred, dtype=bool)
     if mask_truth.shape != mask_pred.shape:
         raise ValueError("Mask have not the same shape")
 
