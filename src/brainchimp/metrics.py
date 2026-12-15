@@ -87,7 +87,7 @@ def volume_error(mask_truth, mask_pred, voxel_size):
     if vol_t == 0:
         raise ZeroDivisionError
 
-    error_mm3 = abs(vol_t - vol_p)
+    error_mm3 = vol_p - vol_t
     error_cm3 = error_mm3 / 1000
     error_percent = error_mm3 * 100 / vol_t
 
