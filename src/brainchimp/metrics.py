@@ -70,6 +70,8 @@ def volume_error(mask_truth, mask_pred, voxel_size):
     ``voxel_size`` is in mm, as in ``hd95``. Raises ZeroDivisionError if only the
     true mask is empty.
     """
+    mask_truth = np.asarray(mask_truth, dtype=bool)
+    mask_pred = np.asarray(mask_pred, dtype=bool)
     if mask_truth.shape != mask_pred.shape:
         raise ValueError("Mask have not the same shape")
 
